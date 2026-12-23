@@ -6,7 +6,7 @@ Lector y editor de PDF de Refuxio de Lobos. Sin cuentas, sin internet y sin vers
 Descarga `LoboLector-Instalador-X.exe` de **Releases** y ábrelo. No necesita permisos de administrador.
 Como el programa no lleva certificado de firma de código, Windows puede mostrar «Windows protegió su PC»: **Más información → Ejecutar de todas formas**.
 
-**Predeterminado para PDF:** clic derecho en un PDF → Abrir con → Elegir otra aplicación → LoboLector → Siempre.
+**Predeterminado para PDF:** abre LoboLector sin ningún documento, pulsa «Abrir siempre los PDF con LoboLector» y, en la ventana de Windows, elige LoboLector para `.pdf`.
 
 `LoboLector-portatil.html` es la misma herramienta en un solo archivo: se abre con Chrome o Edge en cualquier ordenador, sin instalar nada.
 

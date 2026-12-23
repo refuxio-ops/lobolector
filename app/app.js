@@ -289,5 +289,6 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKe
 addEventListener('beforeunload',e=>{if(dirty&&S.pages.length){e.preventDefault();e.returnValue=''}});
 D?.onFiles(f=>openFiles(f,false));boot.then(()=>D?.ready(),e=>{console.error(e);toast('No se pudo iniciar. Usa una versión actual de Chrome o Edge.',0)});
 if('launchQueue'in window)launchQueue.setConsumer(async p=>{if(p.files?.length)openFiles(await read(await Promise.all(p.files.map(h=>h.getFile()))),false)});
+if(D?.win){$('hDef').hidden=false;$('hDef').onclick=()=>D.defaultApp()}
 ui();
 })();

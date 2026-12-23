@@ -21,7 +21,8 @@ jobs:
           Start-Process $i.FullName -ArgumentList '/S' -Wait
           $exe = "$env:LOCALAPPDATA\Programs\LoboLector\LoboLector.exe"
           if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw 'No se ha instalado' }
-          if (!(Test-Path 'HKCU:\Software\Classes\.pdf\OpenWithProgids') -and !(Test-Path 'HKCU:\Software\Classes\.pdf')) { throw 'Sin asociación PDF' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File test/abrir-con.ps1
+          if ($LASTEXITCODE) { throw 'Sin registro en Abrir con' }
           node test/pdf-prueba.mjs "$env:TEMP\Prueba ñ.pdf"
           Start-Process $exe -ArgumentList "`"$env:TEMP\Prueba ñ.pdf`""
           Start-Sleep 12
@@ -37,7 +38,9 @@ jobs:
           $i = Get-ChildItem af -Recurse -Filter *.exe | Select-Object -First 1
           $sig = Get-AuthenticodeSignature $i.FullName
           Write-Host "$($i.Name) $($sig.Status) $($sig.SignerCertificate.Subject)"
-          if ($sig.Status -ne 'Valid') { throw 'El instalador de Autofirma no tiene una firma válida' }
+          Write-Host $sig.StatusMessage
+          # El servidor de GitHub no trae la raíz del emisor: se exige que esté firmado y sin alterar
+          if ($sig.Status -in 'HashMismatch','NotSigned' -or $sig.SignerCertificate.Subject -notmatch 'S2800568D') { throw 'Instalador de Autofirma no fiable' }
           Start-Process $i.FullName -ArgumentList '/S' -Wait
           & "$env:JAVA_HOME_17_X64\bin\keytool.exe" -genkeypair -alias prueba -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=PRUEBA LOBOLECTOR - 00000000T,C=ES' -storetype PKCS12 -keystore prueba.p12 -storepass lobo1234
           node test/pdf-prueba.mjs prueba.pdf

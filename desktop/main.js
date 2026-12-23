@@ -17,6 +17,7 @@ ipcMain.handle('ask-save',async(e,name,dir)=>{const c=ctx(e),md=/\.md$/i.test(na
 // Solo se escribe donde el usuario ha elegido; primero a un temporal para no dañar el archivo si algo falla.
 const write=async(c,file,bytes)=>{if(!c.allowed.has(file))throw new Error('Ruta no autorizada');const t=file+'.tmp-lobo';try{await fs.promises.writeFile(t,bytes);await fs.promises.rename(t,file)}catch(x){await fs.promises.rm(t,{force:true});throw x}};
 ipcMain.handle('save',(e,file,bytes)=>write(ctx(e),file,bytes));
+ipcMain.handle('default-app',e=>{ctx(e);return shell.openExternal('ms-settings:defaultapps?registeredAppUser=LoboLector')});
 ipcMain.handle('cert-ready',async e=>{ctx(e);return!!await AF.buscar()});
 ipcMain.handle('cert-web',e=>{ctx(e);return shell.openExternal('https://firmaelectronica.gob.es/ciudadanos/descargas')});
 ipcMain.handle('cert-sign',async(e,file,bytes,vis)=>{const c=ctx(e);if(!c.allowed.has(file))throw new Error('Ruta no autorizada');const exe=await AF.buscar();if(!exe)return{error:'No se encuentra Autofirma.'};

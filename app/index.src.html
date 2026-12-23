@@ -88,7 +88,7 @@ body:not(.t-sel) .textLayer,body:not(.t-sel) .annotationLayer{pointer-events:non
 #home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
 #home img{width:min(520px,80%)}
 #home .dz{border:2px dashed var(--ln);border-radius:14px;padding:30px 44px;color:var(--mu);max-width:560px}
-#home .bt{font-size:18px;min-height:52px;padding:0 26px;margin-bottom:12px}
+#home .dz .bt{font-size:18px;min-height:52px;padding:0 26px;margin-bottom:12px}
 .drag #home .dz,.drag .main{border-color:var(--or);box-shadow:inset 0 0 0 3px var(--or)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pan);border:1px solid var(--or);border-radius:8px;padding:11px 18px;max-width:min(640px,90vw);z-index:50}
 dialog{background:var(--bar);color:#fff;border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:20px;width:min(620px,94vw)}
@@ -119,7 +119,7 @@ dialog .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:fl
 <aside class="side" id="side" hidden><div class="hd" id="ops"></div><div class="th" id="th"></div></aside>
 <div class="props" id="props" hidden></div>
 <main class="main" id="main"><div id="pages"></div>
-<div id="home"><img src="@@LOGO@@" alt="Refuxio de Lobos, librería especializada"><div class="dz"><button class="bt p" id="hOpen">Abrir un PDF</button><br>o arrástralo aquí. También puedes soltar varios PDF o imágenes para unirlos.<br><br>Todo se queda en tu ordenador. Sin cuentas, sin internet y sin premium.</div></div></main>
+<div id="home"><img src="@@LOGO@@" alt="Refuxio de Lobos, librería especializada"><div class="dz"><button class="bt p" id="hOpen">Abrir un PDF</button><br>o arrástralo aquí. También puedes soltar varios PDF o imágenes para unirlos.<br><br>Todo se queda en tu ordenador. Sin cuentas, sin internet y sin premium.</div><button class="bt o" id="hDef" hidden>Abrir siempre los PDF con LoboLector</button></div></main>
 <div id="toast" role="status" hidden></div><div id="print"></div>
 <input type="file" id="fi" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" hidden>
