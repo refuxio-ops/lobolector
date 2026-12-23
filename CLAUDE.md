@@ -7,7 +7,10 @@ Editor de PDF en un solo HTML, empaquetado con Electron. Responde en español de
 - `build.mjs`: incrusta librerías (gzip+base64), fuentes y logo en `desktop/index.html` (generado, no editar).
 - `desktop/main.js`, `preload.js`: ventana, abrir y guardar. `test/e2e.py`: prueba completa.
 
+- `desktop/autofirma.js`: firma con certificado llamando a `AutofirmaCommandLine.exe`; `test/firma.cjs` la prueba en Windows (GitHub Actions) con un certificado de mentira.
+
 ## Reglas
+- Nunca pedir, leer ni guardar certificados o contraseñas: eso lo hace Autofirma. Un PDF sin cambios se entrega byte a byte para no romper firmas.
 - Nada de red: la CSP y Electron bloquean toda conexión. No añadir CDN ni telemetría.
 - Coordenadas de `S.edits`: puntos, origen arriba a la izquierda, en la página vista con el giro `rot` que tenía al crear la edición. `vpOf(pg,rot)` convierte a coordenadas PDF.
 - `build()` es la única salida. «Ocultar datos» debe borrar contenido, incluidos campos de formulario y ediciones previas debajo. Si se toca, `npm test` comprueba que no haya fugas.

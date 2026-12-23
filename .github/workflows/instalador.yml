@@ -29,6 +29,23 @@ jobs:
           Write-Host "Ventana: $t"
           if ($t -notlike '*Prueba*LoboLector*') { throw 'No abre el PDF al arrancar' }
           Stop-Process -Name LoboLector -Force
+      - name: Firmar con la Autofirma oficial y un certificado de mentira
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://firmaelectronica.gob.es/content/dam/firmaelectronica/descargas-software/autofirma19/Autofirma64.zip' -OutFile af.zip
+          Expand-Archive af.zip af
+          $i = Get-ChildItem af -Recurse -Filter *.exe | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature $i.FullName
+          Write-Host "$($i.Name) $($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw 'El instalador de Autofirma no tiene una firma válida' }
+          Start-Process $i.FullName -ArgumentList '/S' -Wait
+          & "$env:JAVA_HOME_17_X64\bin\keytool.exe" -genkeypair -alias prueba -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=PRUEBA LOBOLECTOR - 00000000T,C=ES' -storetype PKCS12 -keystore prueba.p12 -storepass lobo1234
+          node test/pdf-prueba.mjs prueba.pdf
+          node test/firma.cjs prueba.pdf "$PWD\prueba.p12" lobo1234 prueba firmados
+          if ($LASTEXITCODE) { throw 'Falla la firma' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: firmados, path: firmados, if-no-files-found: ignore }
       - name: Versión portátil para navegador
         shell: pwsh
         run: Copy-Item desktop/index.html dist/LoboLector-portatil.html

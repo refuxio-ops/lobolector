@@ -1,7 +1,7 @@
 {
   "name": "lobolector",
   "productName": "LoboLector",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Lector y editor de PDF de Refuxio de Lobos",
   "author": "Herdeiros da Lua S.L.",

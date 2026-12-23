@@ -69,7 +69,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .cov{position:absolute}
 .ln{position:absolute;border:1px dashed var(--or);cursor:text;display:none}.ln:hover{background:rgba(241,102,1,.2);border-style:solid}
 .t-edit .ln{display:block}
-.t-box .pg,.t-hl .pg,.t-ink .pg,.t-note .pg{cursor:crosshair}.t-text .pg,.t-img .pg{cursor:copy}
+.t-box .pg,.t-hl .pg,.t-ink .pg,.t-note .pg,.t-cert .pg{cursor:crosshair}.t-text .pg,.t-img .pg{cursor:copy}
 .rb{position:absolute;border:2px solid var(--or);background:rgba(241,102,1,.15);pointer-events:none}
 .textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;text-align:initial}
 .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
@@ -123,7 +123,7 @@ dialog .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:fl
 <div id="toast" role="status" hidden></div><div id="print"></div>
 <input type="file" id="fi" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" hidden>
-<dialog id="dSig"><h2>Firma o imagen</h2><p>Dibuja tu firma o sube una foto. Queda guardada en este equipo. Es una firma visual: para trámites oficiales usa tu certificado con AutoFirma.</p><div id="sigs"></div><canvas id="pad" width="1160" height="360"></canvas><div class="r"><button class="bt" id="sClr">Borrar trazo</button><button class="bt" id="sUp">Subir imagen</button><button class="bt" data-x>Cancelar</button><button class="bt p" id="sOk">Usar esta firma</button></div></dialog>
+<dialog id="dSig"><h2>Firma o imagen</h2><p>Dibuja tu firma o sube una foto. Queda guardada en este equipo. Es una firma visual: para trámites oficiales usa «Firma con certificado», en la versión de escritorio.</p><div id="sigs"></div><canvas id="pad" width="1160" height="360"></canvas><div class="r"><button class="bt" id="sClr">Borrar trazo</button><button class="bt" id="sUp">Subir imagen</button><button class="bt" data-x>Cancelar</button><button class="bt p" id="sOk">Usar esta firma</button></div></dialog>
 <dialog id="dCl"><h2>Para Claude</h2><p id="clP"></p><textarea id="clT" rows="11" aria-label="Instrucciones para Claude"></textarea><div class="r"><button class="bt" id="clM">Guardar solo el texto</button><button class="bt" id="clC">Copiar instrucciones</button><button class="bt p" id="clS">Copiar y guardar PDF con notas</button><button class="bt" data-x>Cerrar</button></div></dialog>
 <dialog id="dAsk"><form method="dialog"><h2 id="aH"></h2><p id="aP"></p><input id="aI" autocomplete="off"><div class="r"><button class="bt" value="" id="aN" type="button">Cancelar</button><button class="bt p" value="ok" id="aY">Aceptar</button></div></form></dialog>
 @@BLOBS@@

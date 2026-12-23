@@ -14,14 +14,15 @@ Como el programa no lleva certificado de firma de código, Windows puede mostrar
 - Leer, buscar, copiar texto, rellenar formularios e imprimir.
 - Cambiar texto existente, escribir, resaltar, dibujar, firmar (firma visual) y poner sellos.
 - **Ocultar datos** eliminándolos del archivo, no solo tapándolos.
+- **Firma con certificado** con Autofirma, visible o invisible (solo en la versión de escritorio; Autofirma debe estar instalada).
 - Unir PDF e imágenes; girar, ordenar, eliminar y extraer páginas.
 - **Para Claude:** marca zonas con instrucciones, y genera el PDF anotado y el mensaje para el chat.
 
 ## Límites
 - En PDF escaneados no se puede cambiar el texto directamente (no hay OCR).
 - El texto cambiado usa Arial, Times o Courier, según se parezca al original.
-- La firma es visual. Para firma con certificado, usa AutoFirma. Guardar cambios en un PDF firmado digitalmente invalida su firma.
-- La copia guardada de un PDF con contraseña queda **sin** contraseña.
+- La «Firma dibujada» es solo visual. Para trámites, usa «Firma con certificado», siempre al final: guardar cambios en un PDF firmado digitalmente invalida su firma.
+- La copia editada de un PDF con contraseña queda **sin** contraseña.
 
 ## Desarrollo
 ```

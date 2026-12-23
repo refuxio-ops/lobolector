@@ -1,5 +1,5 @@
 'use strict';
-const{app,BrowserWindow,ipcMain,dialog,shell,Menu,session}=require('electron'),path=require('path'),fs=require('fs');
+const{app,BrowserWindow,ipcMain,dialog,shell,Menu,session}=require('electron'),path=require('path'),fs=require('fs'),AF=require('./autofirma');
 const page=path.join(__dirname,'index.html'),wins=new Map();
 const isDoc=f=>/\.(pdf|png|jpe?g|webp)$/i.test(f);
 const fromArgs=(a,cwd)=>a.slice(1).filter(x=>!x.startsWith('-')&&isDoc(x)).map(x=>path.resolve(cwd||process.cwd(),x)).filter(f=>fs.existsSync(f));
@@ -15,7 +15,12 @@ const ctx=e=>{const c=wins.get(e.sender.id);if(!c||e.senderFrame!==e.sender.main
 ipcMain.handle('open',async e=>{const{w}=ctx(e),r=await dialog.showOpenDialog(w,{title:'Abrir',properties:['openFile','multiSelections'],filters:[{name:'PDF e imágenes',extensions:['pdf','png','jpg','jpeg','webp']}]});return r.canceled?[]:load(r.filePaths)});
 ipcMain.handle('ask-save',async(e,name,dir)=>{const c=ctx(e),md=/\.md$/i.test(name),r=await dialog.showSaveDialog(c.w,{title:'Guardar',defaultPath:path.join(dir||app.getPath('documents'),path.basename(String(name))),filters:[md?{name:'Texto',extensions:['md']}:{name:'PDF',extensions:['pdf']}]});if(r.canceled)return null;c.allowed.add(r.filePath);return r.filePath});
 // Solo se escribe donde el usuario ha elegido; primero a un temporal para no dañar el archivo si algo falla.
-ipcMain.handle('save',async(e,file,bytes)=>{const c=ctx(e);if(!c.allowed.has(file))throw new Error('Ruta no autorizada');const t=file+'.tmp-lobo';try{await fs.promises.writeFile(t,bytes);await fs.promises.rename(t,file)}catch(x){await fs.promises.rm(t,{force:true});throw x}});
+const write=async(c,file,bytes)=>{if(!c.allowed.has(file))throw new Error('Ruta no autorizada');const t=file+'.tmp-lobo';try{await fs.promises.writeFile(t,bytes);await fs.promises.rename(t,file)}catch(x){await fs.promises.rm(t,{force:true});throw x}};
+ipcMain.handle('save',(e,file,bytes)=>write(ctx(e),file,bytes));
+ipcMain.handle('cert-ready',async e=>{ctx(e);return!!await AF.buscar()});
+ipcMain.handle('cert-web',e=>{ctx(e);return shell.openExternal('https://firmaelectronica.gob.es/ciudadanos/descargas')});
+ipcMain.handle('cert-sign',async(e,file,bytes,vis)=>{const c=ctx(e);if(!c.allowed.has(file))throw new Error('Ruta no autorizada');const exe=await AF.buscar();if(!exe)return{error:'No se encuentra Autofirma.'};
+  const r=await AF.firmar(exe,Buffer.from(bytes),vis);if(!r.bytes)return{cancelled:r.cancelled,error:r.error};await write(c,file,r.bytes);win([file]);return{ok:true}});
 ipcMain.on('ready',async e=>{const c=ctx(e);if(c.files.length){const f=c.files;c.files=[];e.sender.send('files',await load(f))}});
 if(!app.requestSingleInstanceLock())app.quit();else{
   app.on('second-instance',(e,argv,cwd)=>{const f=fromArgs(argv,cwd);win(f)});
