@@ -1,0 +1,47 @@
+{
+  "name": "lobolector",
+  "productName": "LoboLector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lector y editor de PDF de Refuxio de Lobos",
+  "author": "Herdeiros da Lua S.L.",
+  "main": "desktop/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --x64 --publish never",
+    "test": "python3 -W ignore test/e2e.py"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "5.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "mupdf": "1.28.6",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38"
+  },
+  "build": {
+    "appId": "com.herdeirosdalua.lobolector",
+    "electronLanguages": ["es", "en-US"],
+    "compression": "maximum",
+    "files": ["desktop/**/*", "package.json"],
+    "directories": { "buildResources": "assets", "output": "dist" },
+    "win": {
+      "target": ["nsis"],
+      "icon": "assets/icon.ico"
+    },
+    "fileAssociations": [
+      { "ext": "pdf", "name": "Documento PDF", "description": "Documento PDF", "role": "Editor" }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "LoboLector",
+      "artifactName": "LoboLector-Instalador-${version}.exe",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+import fs from 'fs';import zlib from 'zlib';import{buildSync}from'esbuild';
+fs.mkdirSync('build',{recursive:true});fs.mkdirSync('desktop',{recursive:true});fs.copyFileSync('assets/icon.png','desktop/icon.png');
+const nm='node_modules/',R=f=>fs.readFileSync(f),b=x=>Buffer.from(x).toString('base64'),du=(f,t)=>`data:${t};base64,${b(R(f))}`;
+buildSync({entryPoints:[nm+'mupdf/dist/mupdf.js'],bundle:true,format:'esm',platform:'browser',external:['node:*','module','fs','path','url'],outfile:'build/mupdf.mjs',logLevel:'error'});
+const dir=(d,ext)=>Object.fromEntries(fs.readdirSync(d).filter(f=>f.endsWith(ext)||ext==='').map(f=>[ext?f.replace(ext,''):f,b(R(d+f))]));
+const blobs={pdfjs:R(nm+'pdfjs-dist/legacy/build/pdf.min.mjs'),worker:R(nm+'pdfjs-dist/legacy/build/pdf.worker.min.mjs'),mupdf:R('build/mupdf.mjs'),wasm:R(nm+'mupdf/dist/mupdf-wasm.wasm'),pack:JSON.stringify({cmaps:dir(nm+'pdfjs-dist/cmaps/','.bcmap'),fonts:dir(nm+'pdfjs-dist/standard_fonts/','')})};
+let h=fs.readFileSync('app/index.src.html','utf8');const S={ICON:du('assets/icon-web.png','image/png'),LOGO:du('assets/logo-w.png','image/png'),F4:du(nm+'@fontsource/chakra-petch/files/chakra-petch-latin-400-normal.woff2','font/woff2'),F6:du(nm+'@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2','font/woff2'),
+BLOBS:Object.entries(blobs).map(([k,v])=>`<script type="text/plain" id="z-${k}">${b(zlib.gzipSync(v,{level:9}))}</script>`).join('\n'),PDFLIB:R(nm+'pdf-lib/dist/pdf-lib.min.js').toString().replace(/<\/script/gi,'<\\/script').replace(/\/\/# sourceMapping.*/,''),APP:fs.readFileSync('app/app.js','utf8').replace(/<\/script/gi,'<\\/script')};
+h=h.replace(/@@(\w+)@@/g,(m,k)=>S[k]);fs.mkdirSync('desktop',{recursive:true});fs.writeFileSync('desktop/index.html',h);console.log((h.length/1e6).toFixed(1)+' MB');

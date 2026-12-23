@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>LoboLector</title>
+<link rel="icon" href="@@ICON@@">
+<style>
+@font-face{font-family:Chakra;font-weight:400;src:url(@@F4@@)}
+@font-face{font-family:Chakra;font-weight:600;src:url(@@F6@@)}
+:root{color-scheme:dark;--bg:#111113;--bar:#1c1c1e;--pan:#28282b;--ln:#3a3a3e;--ink:#fff;--mu:#bdbdbd;--or:#f16601;--or2:#ff8a33}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Chakra,system-ui,sans-serif;display:grid;grid-template:auto auto 1fr/auto auto 1fr;grid-template-areas:"top top top" "tools side props" "tools side main";overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+header,nav,aside,.props{user-select:none}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:1px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{grid-area:top;display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--bar);border-bottom:2px solid var(--or)}
+.top>img{height:36px;margin-right:4px}
+.top b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.top .sp{flex:1}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 11px;border-radius:7px;white-space:nowrap}
+.bt:hover:not(:disabled){background:var(--pan)}
+.bt.p{background:var(--or);color:#1c1c1e;font-weight:600}.bt.p:hover:not(:disabled){background:var(--or2)}
+.bt.o{border:1px solid var(--or);color:var(--or2)}
+.find{display:flex;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:7px;height:38px}
+.find input{background:none;border:0;width:130px;padding:0 10px;height:100%}
+.find small{color:var(--mu);white-space:nowrap}.find .bt{min-height:34px;padding:0 6px}
+.tools{grid-area:tools;background:var(--bar);border-right:1px solid var(--ln);padding:8px 6px;width:88px;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+.tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:8px;font-size:13px;line-height:1.15;color:var(--mu)}
+.tools button:hover:not(:disabled){background:var(--pan);color:#fff}
+.tools button.on{background:var(--or);color:#1c1c1e;font-weight:600}
+.tools hr{width:100%;border:0;border-top:1px solid var(--ln);margin:4px 0}
+.side{grid-area:side;width:188px;background:#18181a;border-right:1px solid var(--ln);display:flex;flex-direction:column}
+.side .hd{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--ln);flex-wrap:wrap;justify-content:center}
+.side .hd .bt{min-height:32px;padding:0 2px}.side .hd svg{width:21px}
+.side .hd small{width:100%;text-align:center;color:var(--mu);font-size:13px}
+.th{overflow-y:auto;flex:1;padding:10px 0}
+.th figure{margin:0 auto 6px;width:128px;padding:6px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent;position:relative}
+.th figure:hover{background:var(--pan)}
+.th figure.sel{border-color:var(--or);background:var(--pan)}
+.th figure.dz::before{content:"";position:absolute;left:0;right:0;top:-6px;height:3px;background:var(--or)}
+.th .cv{height:112px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.th canvas{max-width:112px;max-height:112px;background:#fff}
+.th figcaption{font-size:13px;color:var(--mu)}
+.th .cur figcaption{color:var(--or2);font-weight:600}
+.props{grid-area:props;display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 14px;background:var(--pan);border-bottom:1px solid var(--ln);flex-wrap:wrap;color:var(--mu)}
+.props select,.props input[type=number],.props input[type=text],.props textarea{background:var(--bg);color:#fff;border:1px solid var(--ln);border-radius:6px;height:34px;padding:0 8px}
+.props input[type=number]{width:66px}.props input[type=color]{width:38px;height:34px;padding:2px;background:var(--bg);border:1px solid var(--ln);border-radius:6px}
+.props .bt{min-height:34px;color:#fff}.props .bt.on{background:var(--or);color:#1c1c1e}
+.main{grid-area:main;overflow:auto;position:relative;padding:18px;background:#0c0c0e}
+#pages{display:flex;flex-direction:column;align-items:center;gap:16px;width:max-content;min-width:100%}
+.pg{position:relative;background:#fff;box-shadow:0 2px 14px #000;flex:none;overflow:hidden}
+.pg>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fr{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.ed{position:absolute;pointer-events:none}
+.t-sel .ed{pointer-events:auto;cursor:move}
+.t-sel .ed:hover{outline:1px dashed var(--or)}
+.ed.s{outline:2px solid var(--or)!important}
+.ed .h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:var(--or);border:2px solid #fff;border-radius:3px;cursor:nwse-resize;display:none;pointer-events:auto}
+.ed.s .h{display:block}
+.ed .tx{white-space:pre;line-height:1.2;outline:0;min-width:4px}
+.ed.w{pointer-events:auto;outline:2px solid var(--or);cursor:text}
+.ed img,.ed svg{display:block;width:100%;height:100%;pointer-events:none}
+.ed.note{border:2px solid var(--or);background:rgba(241,102,1,.12)}
+.ed.note i{position:absolute;left:-2px;top:-2px;background:var(--or);color:#1c1c1e;font:600 13px Chakra,sans-serif;padding:1px 7px}
+.cov{position:absolute}
+.ln{position:absolute;border:1px dashed var(--or);cursor:text;display:none}.ln:hover{background:rgba(241,102,1,.2);border-style:solid}
+.t-edit .ln{display:block}
+.t-box .pg,.t-hl .pg,.t-ink .pg,.t-note .pg{cursor:crosshair}.t-text .pg,.t-img .pg{cursor:copy}
+.rb{position:absolute;border:2px solid var(--or);background:rgba(241,102,1,.15);pointer-events:none}
+.textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;text-align:initial}
+.textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.textLayer span.markedContent{top:0;height:0}
+.textLayer ::selection{background:rgba(241,102,1,.4)}
+.textLayer .hit{background:rgba(255,190,0,.45)}.textLayer .hit.now{background:rgba(241,102,1,.6)}
+.textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}.textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}.textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+body:not(.t-sel) .textLayer,body:not(.t-sel) .annotationLayer{pointer-events:none;user-select:none}
+.annotationLayer{position:absolute;inset:0;pointer-events:none;transform-origin:0 0;color-scheme:light}
+.annotationLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}.annotationLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}.annotationLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+.annotationLayer section{position:absolute;text-align:initial;pointer-events:auto;box-sizing:border-box;transform-origin:0 0}
+.annotationLayer .linkAnnotation>a{position:absolute;inset:0}.annotationLayer .linkAnnotation>a:hover{background:rgba(255,220,0,.2)}
+.annotationLayer .popupAnnotation,.annotationLayer .popupTriggerArea{display:none}
+.annotationLayer :is(input,textarea,select){position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 2px;border:1px solid transparent;background:#e6edff;color:#000;font:calc(9px*var(--scale-factor)) Arial,sans-serif;resize:none}
+.annotationLayer input:is([type=checkbox],[type=radio]){accent-color:var(--or)}
+#home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
+#home img{width:min(520px,80%)}
+#home .dz{border:2px dashed var(--ln);border-radius:14px;padding:30px 44px;color:var(--mu);max-width:560px}
+#home .bt{font-size:18px;min-height:52px;padding:0 26px;margin-bottom:12px}
+.drag #home .dz,.drag .main{border-color:var(--or);box-shadow:inset 0 0 0 3px var(--or)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pan);border:1px solid var(--or);border-radius:8px;padding:11px 18px;max-width:min(640px,90vw);z-index:50}
+dialog{background:var(--bar);color:#fff;border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:20px;width:min(620px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0 0 6px;font-size:22px}dialog p{margin:0 0 12px;color:var(--mu)}
+dialog textarea,dialog input:not([type=checkbox]){width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:9px;font-size:15px}
+dialog .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+#pad{background:#fff;border-radius:8px;width:100%;touch-action:none;cursor:crosshair;display:block}
+#sigs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#sigs div{position:relative}#sigs button.g{background:#fff;border-radius:7px;padding:6px;height:66px}#sigs img{height:52px;max-width:170px;object-fit:contain}
+#sigs .x{position:absolute;right:-6px;top:-6px;background:var(--or);color:#1c1c1e;border-radius:50%;width:22px;height:22px;line-height:1;font-weight:600}
+#print{display:none}
+@media(max-width:1150px){.top .l{display:none}.find input{width:90px}}
+@media(max-width:760px){.side{display:none}.tools{width:62px}.tools button{font-size:0}.find{display:none}}
+@media print{body{display:block;overflow:visible;height:auto;background:#fff}body>*:not(#print){display:none!important}html{height:auto}#print{display:block}#print img{display:block;width:100vw;height:100vh;object-fit:contain;break-after:page;break-inside:avoid}#print img:last-child{break-after:auto}}
+</style></head><body class="t-sel">
+<header class="top"><img src="@@ICON@@" alt="">
+<button class="bt" id="bOpen" title="Abrir (Ctrl+O)"></button>
+<button class="bt p" id="bSave" title="Guardar (Ctrl+S). Con Mayús, guardar como" disabled></button>
+<button class="bt" id="bPrint" title="Imprimir (Ctrl+P)" disabled></button>
+<button class="bt" id="bUndo" title="Deshacer (Ctrl+Z)" disabled></button><button class="bt" id="bRedo" title="Rehacer (Ctrl+Y)" disabled></button>
+<b id="name"></b><span class="sp"></span>
+<label class="find"><input id="q" placeholder="Buscar" aria-label="Buscar en el documento"><small id="qn"></small><button class="bt" id="qp" title="Anterior">‹</button><button class="bt" id="qx" title="Siguiente">›</button></label>
+<button class="bt" id="zo" title="Alejar">−</button><button class="bt" id="zf" title="Ajustar al ancho">100%</button><button class="bt" id="zi" title="Acercar">+</button>
+<button class="bt o" id="bClaude" title="Preparar el PDF y las instrucciones para pasárselo a Claude" disabled></button>
+</header>
+<nav class="tools" id="tools"></nav>
+<aside class="side" id="side" hidden><div class="hd" id="ops"></div><div class="th" id="th"></div></aside>
+<div class="props" id="props" hidden></div>
+<main class="main" id="main"><div id="pages"></div>
+<div id="home"><img src="@@LOGO@@" alt="Refuxio de Lobos, librería especializada"><div class="dz"><button class="bt p" id="hOpen">Abrir un PDF</button><br>o arrástralo aquí. También puedes soltar varios PDF o imágenes para unirlos.<br><br>Todo se queda en tu ordenador. Sin cuentas, sin internet y sin premium.</div></div></main>
+<div id="toast" role="status" hidden></div><div id="print"></div>
+<input type="file" id="fi" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" hidden>
+<dialog id="dSig"><h2>Firma o imagen</h2><p>Dibuja tu firma o sube una foto. Queda guardada en este equipo. Es una firma visual: para trámites oficiales usa tu certificado con AutoFirma.</p><div id="sigs"></div><canvas id="pad" width="1160" height="360"></canvas><div class="r"><button class="bt" id="sClr">Borrar trazo</button><button class="bt" id="sUp">Subir imagen</button><button class="bt" data-x>Cancelar</button><button class="bt p" id="sOk">Usar esta firma</button></div></dialog>
+<dialog id="dCl"><h2>Para Claude</h2><p id="clP"></p><textarea id="clT" rows="11" aria-label="Instrucciones para Claude"></textarea><div class="r"><button class="bt" id="clM">Guardar solo el texto</button><button class="bt" id="clC">Copiar instrucciones</button><button class="bt p" id="clS">Copiar y guardar PDF con notas</button><button class="bt" data-x>Cerrar</button></div></dialog>
+<dialog id="dAsk"><form method="dialog"><h2 id="aH"></h2><p id="aP"></p><input id="aI" autocomplete="off"><div class="r"><button class="bt" value="" id="aN" type="button">Cancelar</button><button class="bt p" value="ok" id="aY">Aceptar</button></div></form></dialog>
+@@BLOBS@@
+<script>@@PDFLIB@@</script>
+<script>@@APP@@</script>
+</body></html>

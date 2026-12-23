@@ -1,0 +1,45 @@
+name: Instalador de Windows
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+      - name: Probar instalación, arranque y asociación con PDF
+        shell: pwsh
+        run: |
+          $i = Get-ChildItem dist/LoboLector-Instalador-*.exe
+          Start-Process $i.FullName -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\LoboLector\LoboLector.exe"
+          if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw 'No se ha instalado' }
+          if (!(Test-Path 'HKCU:\Software\Classes\.pdf\OpenWithProgids') -and !(Test-Path 'HKCU:\Software\Classes\.pdf')) { throw 'Sin asociación PDF' }
+          node test/pdf-prueba.mjs "$env:TEMP\Prueba ñ.pdf"
+          Start-Process $exe -ArgumentList "`"$env:TEMP\Prueba ñ.pdf`""
+          Start-Sleep 12
+          $t = (Get-Process LoboLector | Where-Object MainWindowTitle).MainWindowTitle
+          Write-Host "Ventana: $t"
+          if ($t -notlike '*Prueba*LoboLector*') { throw 'No abre el PDF al arrancar' }
+          Stop-Process -Name LoboLector -Force
+      - name: Versión portátil para navegador
+        shell: pwsh
+        run: Copy-Item desktop/index.html dist/LoboLector-portatil.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LoboLector
+          path: |
+            dist/LoboLector-Instalador-*.exe
+            dist/LoboLector-portatil.html
+      - name: Publicar versión
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/LoboLector-Instalador-*.exe).FullName dist/LoboLector-portatil.html --title "LoboLector $env:GITHUB_REF_NAME" --generate-notes

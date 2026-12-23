@@ -1,0 +1,6 @@
+node_modules/
+dist/
+build/
+desktop/index.html
+desktop/icon.png
+*.pdf
