@@ -30,7 +30,7 @@ npm start        # abrir en escritorio
 npm run build    # genera desktop/index.html
 npm test         # prueba completa
 ```
-**Publicar versión:** subir el número en `package.json`, y después `git tag v1.0.1 && git push --tags`. GitHub crea y prueba el instalador en Windows y lo publica en Releases.
+**Publicar versión:** subir el número en `package.json`, y después crear una Release en GitHub con una etiqueta nueva (`v1.0.1`). GitHub crea y prueba el instalador en Windows y lo adjunta a esa Release en unos minutos.
 
 ## Licencias
 Incluye MuPDF (AGPL-3.0), PDF.js (Apache-2.0), pdf-lib (MIT), Electron (MIT) y Chakra Petch (OFL). Por MuPDF, si el programa se distribuye fuera de la empresa hay que ofrecer también su código fuente.
