@@ -37,7 +37,7 @@ function snap(){undo.push(copy());if(undo.length>80)undo.shift();redo=[];mark()}
 function mark(){dirty=true;ui()}
 function hist(a,b){if(!a.length)return;b.push(copy());S=a.pop();sel=null;dirty=true;layout();ui()}
 function ui(){const n=S.pages.length;$('home').hidden=!!n;$('side').hidden=!n;for(const i of['bSave','bPrint','bClaude'])$(i).disabled=!n;document.querySelectorAll('#tools button').forEach(b=>{b.disabled=!n;b.classList.toggle('on',n>0&&b.dataset.t===tool)});
-  $('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;$('name').textContent=docName+(dirty?' •':'');$('name').title=docName;document.title=(docName?docName+' — ':'')+'LoboLector';$('selN').textContent=picked.size>1?picked.size+' seleccionadas':`Página ${cur+1} de ${n}`;props()}
+  $('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;$('name').textContent=docName+(dirty?' •':'');$('name').title=docName;document.title=(docName?docName+' — ':'')+'LoboLector';$('selN').textContent=selText();props()}
 
 /* ---------- abrir ---------- */
 async function loadPdf(bytes,name){let pw='';for(;;){const task=P.getDocument({data:bytes.slice(),password:pw,isEvalSupported:false,CMapReaderFactory:CM,StandardFontDataFactory:SF,cMapUrl:'x/',cMapPacked:true,standardFontDataUrl:'x/',useWorkerFetch:false,enableXfa:false});
@@ -74,12 +74,12 @@ const pageOf=async p=>srcs[p.src].pdf.getPage(p.idx+1);
 const vpOf=(pg,rot,scale=1)=>pg.getViewport({scale,rotation:(pg.rotate+rot)%360});
 async function layout(){ui();const box=$('pages'),ids=new Set(S.pages.map(p=>p.id));
   for(const[id,v]of V)if(!ids.has(id)){io.unobserve(v.el);v.el.remove();v.th.remove();V.delete(id)}
-  for(const p of S.pages){let v=V.get(p.id);if(!v){const pg=await pageOf(p);v={p,pg,el:document.createElement('div'),th:document.createElement('figure')};v.el.className='pg';v.el.dataset.id=p.id;v.th.innerHTML='<div class="cv"></div><figcaption></figcaption>';v.th.draggable=true;v.th.dataset.id=p.id;v.el._v=v.th._v=v;V.set(p.id,v);bindTh(v)}
+  for(const p of S.pages){let v=V.get(p.id);if(!v){const pg=await pageOf(p);v={p,pg,el:document.createElement('div'),th:document.createElement('figure')};v.el.className='pg';v.el.dataset.id=p.id;v.th.innerHTML='<span class="ck" title="Añadir o quitar de la selección"></span><div class="cv"></div><figcaption></figcaption>';v.th.draggable=true;v.th.dataset.id=p.id;v.el._v=v.th._v=v;V.set(p.id,v);bindTh(v)}
     if(v.p.rot!==p.rot){v.key=null;v.tk=null}v.p=p;const b=vpOf(v.pg,p.rot);v.W=b.width;v.H=b.height}
   if(cur>=S.pages.length)cur=Math.max(0,S.pages.length-1);for(const i of picked)if(!ids.has(i))picked.delete(i);if(!picked.size&&S.pages[cur])picked.add(S.pages[cur].id);
   S.pages.forEach((p,i)=>{const v=V.get(p.id);if(box.children[i]!==v.el)box.insertBefore(v.el,box.children[i]||null);if($('th').children[i]!==v.th)$('th').insertBefore(v.th,$('th').children[i]||null);v.th.querySelector('figcaption').textContent=i+1;io.observe(v.el);io.observe(v.th)});
   size();thSel()}
-function size(){if(!S.pages.length)return;if(fit){const m=Math.max(...S.pages.map(p=>V.get(p.id).W));zoom=Math.min(2.2,Math.max(.2,($('main').clientWidth-52)/m))}
+function size(){if(!S.pages.length)return;follow=false;if(fit){const m=Math.max(...S.pages.map(p=>V.get(p.id).W));zoom=Math.min(2.2,Math.max(.2,($('main').clientWidth-52)/m))}
   $('zf').textContent=Math.round(zoom*100)+'%';for(const v of V.values()){v.el.style.width=v.W*zoom+'px';v.el.style.height=v.H*zoom+'px';drawEdits(v);if(v.on)render(v)}}
 const io=new IntersectionObserver(es=>{for(const e of es){const v=e.target._v;if(e.target===v.th){if(e.isIntersecting)thumb(v)}else{v.on=e.isIntersecting;if(v.on)render(v);else if(v.key){v.key=null;v.task?.cancel();v.el.querySelectorAll('canvas,.textLayer,.annotationLayer,.lines').forEach(x=>x.remove())}}}},{rootMargin:'700px'});
 const link={externalLinkEnabled:true,externalLinkTarget:2,externalLinkRel:'noopener',isInPresentationMode:false,getDestinationHash:()=>'#',getAnchorUrl:()=>'#',addLinkAttributes(a,u){a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.title=u},executeNamedAction(){},executeSetOCGState(){},eventBus:{dispatch(){},_on(){},on(){}}};
@@ -92,17 +92,24 @@ async function render(v){const key=zoom+'/'+v.p.rot;if(v.key===key)return;v.key=
     if(!v.formB){v.formB=1;v.el.addEventListener('input',e=>{if(e.target.closest('.annotationLayer')){s.form=true;if(!dirty)mark()}})}}
   lines(v);paintHits(v)}
 async function dest(s,d){if(typeof d==='string')d=await s.pdf.getDestination(d);if(!d)return;const i=typeof d[0]==='object'?await s.pdf.getPageIndex(d[0]):d[0],k=S.pages.findIndex(p=>srcs[p.src]===s&&p.idx===i);if(k>=0)go(k)}
-async function thumb(v){const k='r'+v.p.rot;if(v.tk===k)return;v.tk=k;const b=vpOf(v.pg,v.p.rot),vp=vpOf(v.pg,v.p.rot,200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await v.pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(v.tk===k)v.th.firstChild.replaceChildren(c)}
-function go(i){cur=i;V.get(S.pages[i].id).el.scrollIntoView({block:'start'});thSel()}
-function thSel(){S.pages.forEach((p,i)=>{const t=V.get(p.id).th;t.classList.toggle('sel',picked.has(p.id));t.classList.toggle('cur',i===cur)});if(S.pages.length)$('selN').textContent=picked.size>1?picked.size+' seleccionadas':`Página ${cur+1} de ${S.pages.length}`}
-$('main').addEventListener('scroll',()=>{if(!S.pages.length)return;const y=$('main').getBoundingClientRect().top+$('main').clientHeight*.35;let k=S.pages.findIndex(p=>V.get(p.id).el.getBoundingClientRect().bottom>y);if(k<0)k=S.pages.length-1;if(k!==cur){cur=k;if(picked.size<2){picked.clear();picked.add(S.pages[k].id)}thSel();V.get(S.pages[k].id).th.scrollIntoView({block:'nearest'})}});
+async function thumb(v){const k='r'+v.p.rot;if(v.tk===k)return;v.tk=k;const b=vpOf(v.pg,v.p.rot),vp=vpOf(v.pg,v.p.rot,200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await v.pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(v.tk===k)v.th.querySelector('.cv').replaceChildren(c)}
+// La selección solo sigue al desplazamiento cuando lo hace el usuario, nunca cuando mueve la vista el programa.
+let follow=true,anchor=null;
+function go(i){follow=false;cur=i;if(picked.size<2){picked.clear();picked.add(S.pages[i].id)}V.get(S.pages[i].id).el.scrollIntoView({block:'start'});thSel()}
+const selText=()=>{if(picked.size>1)return picked.size+' seleccionadas';const i=S.pages.findIndex(p=>picked.has(p.id));return`Página ${(i<0?cur:i)+1} de ${S.pages.length}`};
+function thSel(){S.pages.forEach((p,i)=>{const t=V.get(p.id).th;t.classList.toggle('sel',picked.has(p.id));t.classList.toggle('cur',i===cur)});if(S.pages.length)$('selN').textContent=selText()}
+$('main').addEventListener('wheel',e=>{follow=!e.ctrlKey},{passive:true});$('main').addEventListener('pointerdown',e=>{if(e.target===$('main'))follow=true});
+$('main').addEventListener('scroll',()=>{if(!S.pages.length||!follow)return;const y=$('main').getBoundingClientRect().top+$('main').clientHeight*.35;let k=S.pages.findIndex(p=>V.get(p.id).el.getBoundingClientRect().bottom>y);if(k<0)k=S.pages.length-1;if(k!==cur){cur=k;if(picked.size<2){picked.clear();picked.add(S.pages[k].id)}thSel();V.get(S.pages[k].id).th.scrollIntoView({block:'nearest'})}});
 function setZoom(z){const m=$('main'),r=m.scrollTop/(m.scrollHeight||1);fit=false;zoom=Math.min(5,Math.max(.2,z));size();m.scrollTop=r*m.scrollHeight}
 $('zi').onclick=()=>setZoom(zoom*1.2);$('zo').onclick=()=>setZoom(zoom/1.2);$('zf').onclick=()=>{fit=true;size()};
 addEventListener('wheel',e=>{if(e.ctrlKey&&S.pages.length){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12))}},{passive:false});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>fit&&size(),120)});
 
 /* ---------- páginas ---------- */
-function bindTh(v){const t=v.th;t.onclick=e=>{const i=S.pages.findIndex(p=>p.id===v.p.id);if(e.ctrlKey||e.metaKey)picked.has(v.p.id)?picked.delete(v.p.id):picked.add(v.p.id);else if(e.shiftKey){const[a,b]=[Math.min(cur,i),Math.max(cur,i)];for(let k=a;k<=b;k++)picked.add(S.pages[k].id)}else{picked.clear();picked.add(v.p.id);go(i)}thSel()};
+function bindTh(v){const t=v.th;t.onclick=e=>{const id=v.p.id,i=S.pages.findIndex(p=>p.id===id),k=S.pages.findIndex(p=>p.id===anchor);
+    if(e.shiftKey){const j=k<0?cur:k;picked.clear();for(let n=Math.min(j,i);n<=Math.max(j,i);n++)picked.add(S.pages[n].id);if(k<0)anchor=S.pages[j].id}
+    else if(e.ctrlKey||e.metaKey||e.target.className==='ck'){if(!picked.has(id))picked.add(id);else if(picked.size>1)picked.delete(id);anchor=id}
+    else{picked.clear();picked.add(id);anchor=id;go(i)}thSel()};
   t.ondragstart=e=>{dragPage=v.p.id;if(!picked.has(v.p.id)){picked.clear();picked.add(v.p.id);thSel()}e.dataTransfer.effectAllowed='move'};t.ondragend=()=>{dragPage=null;document.querySelectorAll('.dz').forEach(x=>x.classList.contains('sel')||x.tagName==='FIGURE'?x.classList.remove('dz'):0)};
   t.ondragover=e=>{if(dragPage!==null){e.preventDefault();t.classList.add('dz')}};t.ondragleave=()=>t.classList.remove('dz');
   t.ondrop=e=>{if(dragPage===null)return;e.preventDefault();t.classList.remove('dz');if(picked.has(v.p.id))return;snap();const mv=S.pages.filter(p=>picked.has(p.id)),rest=S.pages.filter(p=>!picked.has(p.id));rest.splice(rest.findIndex(p=>p.id===v.p.id),0,...mv);S.pages=rest;layout()}}
@@ -261,7 +268,7 @@ async function search(){const q=norm($('q').value.trim());hits=[];hi=-1;if(q.len
   V.forEach(paintHits);$('qn').textContent=q.length>1?(hits.length?'':'0'):'';if(hits.length)jump(1)}
 function spans(v){if(!v.tl)return[];if(v.sp&&v.spT===v.tl)return v.sp;const o=[];let k=0;v.tc.items.forEach((t,j)=>{if(t.str!==undefined)o[j]=v.tl.textDivs[k++]});v.spT=v.tl;return v.sp=o}
 function paintHits(v){v.el.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit','now'));if(!hits.length||!v.on)return;const sp=spans(v);hits.forEach((h,i)=>{if(h.id===v.p.id)for(let k=h.a;k<=h.b;k++)sp[k]?.classList.add('hit',...(i===hi?['now']:[]))})}
-function jump(d){if(!hits.length)return;hi=(hi+d+hits.length)%hits.length;$('qn').textContent=`${hi+1}/${hits.length}`;const h=hits[hi],v=V.get(h.id);if(!v)return;const it=v.tc.items[h.a],y=vpOf(v.pg,v.p.rot).convertToViewportPoint(it.transform[4],it.transform[5])[1];$('main').scrollTop=v.el.offsetTop+y*zoom-$('main').clientHeight/3;V.forEach(paintHits)}
+function jump(d){if(!hits.length)return;hi=(hi+d+hits.length)%hits.length;$('qn').textContent=`${hi+1}/${hits.length}`;const h=hits[hi],v=V.get(h.id);if(!v)return;follow=false;cur=S.pages.findIndex(p=>p.id===h.id);if(picked.size<2){picked.clear();picked.add(h.id)}thSel();const it=v.tc.items[h.a],y=vpOf(v.pg,v.p.rot).convertToViewportPoint(it.transform[4],it.transform[5])[1];$('main').scrollTop=v.el.offsetTop+y*zoom-$('main').clientHeight/3;V.forEach(paintHits)}
 $('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(search,250)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jump(e.shiftKey?-1:1)}};$('qx').onclick=()=>jump(1);$('qp').onclick=()=>jump(-1);
 
 /* ---------- para Claude ---------- */
