@@ -49,5 +49,5 @@ with sync_playwright() as pw:
     p.click('#tB'); p.click('[data-g=gray] [data-v=false]'); p.wait_for_timeout(200); pick('Papel', 'A4 (210 × 297 mm)'); pick('Páginas por cara', '4'); p.click('#tA'); p.locator('[data-c=repeat]').check(); p.locator('[data-c=border]').check(); p.wait_for_timeout(500); p.screenshot(path=str(T/'cuatro.png'))
     p.evaluate('__j.fail=1'); p.click('#prGo'); p.locator('#prSt', has_text='Sin papel').wait_for(timeout=30000); ok('error claro', p.inner_text('#prSt'), 'No se ha podido completar: Sin papel'); ok('limpia', p.evaluate('__j.drops') >= 1); p.evaluate('__j.fail=0')
     j, im = imprimir(); ok('4 por hoja', len(im), 3); a = im[0]; ok('repetida', [a.crop((x, y, x+1100, y+700)).getextrema()[0][0] < 60 for x in (80, 1300) for y in (80, 1820)], [True]*4)
-    abrir(); p.click('#prDel'); p.click('#aN'); ok('elimina solo si confirmas', p.locator('#prCfg option').count(), 2) if p.locator('#prDel').is_enabled() else None
+    abrir(); p.select_option('#prCfg', 'Hojas de rol'); p.wait_for_timeout(400); p.click('#prDel'); p.click('#aN'); ok('cancelar no elimina', p.locator('#prCfg option').count(), 2); p.click('#prDel'); p.click('#aY'); p.wait_for_timeout(200); ok('elimina', p.locator('#prCfg option').count(), 1)
 print(T, 'FALLOS', bad); sys.exit(bool(bad))

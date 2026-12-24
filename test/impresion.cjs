@@ -12,4 +12,11 @@ const{_electron}=require('playwright-core'),fs=require('fs'),path=require('path'
   await dest('normal',async()=>{await p.selectOption('#prPr',PDFP)});await abrir();
   await dest('copias',async()=>{await p.fill('#poC','2');await p.click('[data-g=range] [data-v=txt]');await p.fill('#poT','1-2');await p.click('[data-g=gray] [data-v=true]')});await abrir();
   await dest('a3',async()=>{await p.selectOption('[aria-label=Papel]',{label:(await p.locator('[aria-label=Papel] option').allInnerTexts()).find(x=>/^A3/.test(x))});await p.waitForTimeout(300);await ready();await p.click('[data-g=range] [data-v=all]');await p.selectOption('[data-o=nup]','4')});
+  // Impresora láser de Windows: dos caras y ventana del fabricante (se acepta con Intro)
+  const L=prs.find(x=>/^Laser/.test(x));if(L){await abrir();await p.selectOption('#prPr',L);await p.waitForTimeout(300);await ready();
+    const d=p.locator('[aria-label=Caras]');if(await d.count()){await d.selectOption({label:'Dos caras, tipo libro'});await p.waitForTimeout(300);await ready();console.log('dos caras |',await p.innerText('#prN'),'|',await st())}
+    await p.click('#tA');await p.click('#poV');await p.waitForTimeout(6000);const ps=(c)=>require('child_process').execFileSync('powershell',['-NoProfile','-STA','-Command',c],{encoding:'utf8'});
+    ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$b.Size);$i.Save('${path.join(out,'fabricante.png')}');[Windows.Forms.SendKeys]::SendWait('{ENTER}')`);
+    await ready();console.log('fabricante |',await st());await p.click('#tB');console.log('sigue a dos caras |',await p.locator('[aria-label=Caras] option:checked').innerText().catch(()=>'-'));
+    await a.evaluate(()=>{globalThis.__f=null});await p.fill('#poC','2');await p.click('#prGo');await p.waitForSelector('#dPr:not([open])',{state:'attached',timeout:120000}).catch(async e=>{throw new Error('láser: '+await st())});console.log('láser |',await p.innerText('#toast'))}
   await a.close()})().catch(e=>{console.error('FALLO',e);process.exit(1)});

@@ -38,6 +38,13 @@ jobs:
             Add-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction Continue
             Add-Printer -Name 'Microsoft Print to PDF' -DriverName 'Microsoft Print To PDF' -PortName 'PORTPROMPT:' -ErrorAction Continue
           }
+          foreach ($d in 'Microsoft PCL6 Class Driver', 'Microsoft PS Class Driver') {
+            try {
+              Add-PrinterDriver -Name $d -ErrorAction Stop
+              if (!(Get-PrinterPort -Name 'NUL:' -ErrorAction SilentlyContinue)) { Add-PrinterPort -Name 'NUL:' }
+              Add-Printer -Name "Laser $($d.Split(' ')[1])" -DriverName $d -PortName 'NUL:' -ErrorAction Stop
+            } catch { Write-Host "$d no disponible: $($_.Exception.Message)" }
+          }
           Get-Printer | Format-Table Name, DriverName, PortName
           node test/pdf-prueba.mjs prueba.pdf
           node test/impresion.cjs "$env:LOCALAPPDATA\Programs\LoboLector\LoboLector.exe" prueba.pdf impresos
