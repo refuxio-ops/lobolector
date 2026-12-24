@@ -30,6 +30,21 @@ jobs:
           Write-Host "Ventana: $t"
           if ($t -notlike '*Prueba*LoboLector*') { throw 'No abre el PDF al arrancar' }
           Stop-Process -Name LoboLector -Force
+      - name: Imprimir de verdad con el programa instalado
+        shell: pwsh
+        run: |
+          if (!(Get-Printer | Where-Object Name -eq 'Microsoft Print to PDF')) {
+            Enable-WindowsOptionalFeature -Online -FeatureName Printing-PrintToPDFServices-Features -NoRestart -ErrorAction Continue | Out-Null
+            Add-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction Continue
+            Add-Printer -Name 'Microsoft Print to PDF' -DriverName 'Microsoft Print To PDF' -PortName 'PORTPROMPT:' -ErrorAction Continue
+          }
+          Get-Printer | Format-Table Name, DriverName, PortName
+          node test/pdf-prueba.mjs prueba.pdf
+          node test/impresion.cjs "$env:LOCALAPPDATA\Programs\LoboLector\LoboLector.exe" prueba.pdf impresos
+          if ($LASTEXITCODE) { throw 'Falla la impresión' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: impresos, path: impresos, if-no-files-found: ignore }
       - name: Firmar con la Autofirma oficial y un certificado de mentira
         shell: pwsh
         run: |

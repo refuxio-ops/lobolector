@@ -8,6 +8,7 @@ Editor de PDF en un solo HTML, empaquetado con Electron. Responde en español de
 - `desktop/main.js`, `preload.js`: ventana, abrir y guardar. `test/e2e.py`: prueba completa.
 
 - `desktop/autofirma.js`: firma con certificado llamando a `AutofirmaCommandLine.exe`; `test/firma.cjs` la prueba en Windows (GitHub Actions) con un certificado de mentira.
+- Impresión: `app/impresion.js` (menú, vista previa y composición de hojas; se inserta en `app.js` al compilar), `desktop/impresion.js` y `impresion.ps1` (consulta e imprime con .NET). Las opciones salen de PrintCapabilities; la configuración elegida es un PrintTicket completo. `test/impresion.py` usa una impresora simulada; `test/impresion.cjs`, las de Windows.
 
 ## Reglas
 - Nunca pedir, leer ni guardar certificados o contraseñas: eso lo hace Autofirma. Un PDF sin cambios se entrega byte a byte para no romper firmas.

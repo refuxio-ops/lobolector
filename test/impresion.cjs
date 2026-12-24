@@ -1,0 +1,15 @@
+// Impresión real en Windows a través del programa instalado: node test/impresion.cjs LoboLector.exe prueba.pdf carpeta
+const{_electron}=require('playwright-core'),fs=require('fs'),path=require('path');
+(async()=>{const[exe,pdf,out]=process.argv.slice(2).map(x=>path.resolve(x));fs.mkdirSync(out,{recursive:true});
+  const a=await _electron.launch({executablePath:exe,args:[pdf]}),p=await a.firstWindow();p.on('pageerror',e=>{console.error(e);process.exitCode=1});await p.waitForSelector('.pg canvas');
+  // El destino a archivo solo existe para esta prueba: se inyecta en el proceso principal.
+  await a.evaluate(({app},file)=>{const r=process.getBuiltinModule('module').createRequire(app.getAppPath()+'/desktop/main.js'),IM=r('./impresion'),o=IM.print;globalThis.__f=null;IM.print=(j,x)=>o(j,{...x,file:globalThis.__f})});
+  const st=()=>p.innerText('#prSt'),ready=()=>p.waitForSelector('#prGo:not([disabled])',{timeout:90000}),abrir=async()=>{await p.keyboard.press('Control+p');await p.waitForSelector('#dPr[open]');await ready()};
+  const t0=Date.now();await abrir();console.log('listo en',Date.now()-t0,'ms');const prs=await p.locator('#prPr option').allInnerTexts();console.log('impresoras:',prs,'estado:',await st());
+  for(const n of prs){await p.selectOption('#prPr',n);await p.waitForTimeout(300);await ready();console.log('\n##',n,'|',await st(),'\n papel:',(await p.locator('[aria-label=Papel] option').allInnerTexts()).slice(0,8).join(' · '));await p.click('#tA');console.log(' avanzadas:',(await p.evaluate(()=>[...document.querySelectorAll('#prA [data-f]')].map(s=>s.getAttribute('aria-label')+': '+[...s.options].map(o=>o.text).join('/')))).join('\n   '));await p.screenshot({path:path.join(out,n.replace(/\W+/g,'_')+'.png')});await p.click('#tB')}
+  const dest=async(n,f)=>{const file=path.join(out,n+'.pdf');await a.evaluate((_,x)=>{globalThis.__f=x},file);await f();await ready();console.log(n,'|',await p.innerText('#prN'),'|',await st());await p.click('#prGo');await p.waitForSelector('#dPr:not([open])',{state:'attached',timeout:120000}).catch(async e=>{throw new Error(n+': '+await st())});for(let i=0;i<40&&!(fs.existsSync(file)&&fs.statSync(file).size>500);i++)await p.waitForTimeout(500);await p.waitForTimeout(1500);if(!fs.existsSync(file)||fs.statSync(file).size<500)throw new Error('No se ha creado '+n);console.log(' ',fs.statSync(file).size,'bytes')};
+  const PDFP=prs.find(x=>/Print to PDF/i.test(x));if(!PDFP)throw new Error('Falta Microsoft Print to PDF');
+  await dest('normal',async()=>{await p.selectOption('#prPr',PDFP)});await abrir();
+  await dest('copias',async()=>{await p.fill('#poC','2');await p.click('[data-g=range] [data-v=txt]');await p.fill('#poT','1-2');await p.click('[data-g=gray] [data-v=true]')});await abrir();
+  await dest('a3',async()=>{await p.selectOption('[aria-label=Papel]',{label:(await p.locator('[aria-label=Papel] option').allInnerTexts()).find(x=>/^A3/.test(x))});await p.waitForTimeout(300);await ready();await p.click('[data-g=range] [data-v=all]');await p.selectOption('[data-o=nup]','4')});
+  await a.close()})().catch(e=>{console.error('FALLO',e);process.exit(1)});

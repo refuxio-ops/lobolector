@@ -260,7 +260,9 @@ const certSign=vis=>guard(async()=>{blurText();if(!await certReady())return;cons
 const print=()=>guard(async()=>{toast('Preparando impresión…',0);const pdf=await P.getDocument({data:await build(),isEvalSupported:false,CMapReaderFactory:CM,StandardFontDataFactory:SF,cMapUrl:'x/',standardFontDataUrl:'x/',useWorkerFetch:false}).promise,us=[];$('print').replaceChildren();let land=0;
   for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),b=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(200/72,4200/Math.max(b.width,b.height))}),c=document.createElement('canvas');if(b.width>b.height)land++;c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp,intent:'print'}).promise;const u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/jpeg',.93)));us.push(u);const im=new Image;im.src=u;await im.decode();$('print').append(im)}
   const st=document.createElement('style');st.textContent=`@page{margin:0;size:${land>pdf.numPages/2?'landscape':'portrait'}}`;document.head.append(st);$('toast').hidden=true;const done=()=>{st.remove();$('print').replaceChildren();us.forEach(u=>URL.revokeObjectURL(u));pdf.destroy()};addEventListener('afterprint',done,{once:true});window.print()});
-$('bPrint').onclick=print;
+/*@@IMPRESION@@*/
+const doPrint=()=>D?.win?openPrint():print();
+$('bPrint').onclick=doPrint;
 
 /* ---------- buscar ---------- */
 let hits=[],hi=-1,qt;const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -287,7 +289,7 @@ $('clM').onclick=()=>guard(async()=>{const n=await write(async()=>{let o=$('clT'
 /* ---------- teclado y arranque ---------- */
 $('bUndo').onclick=()=>{blurText();hist(undo,redo)};$('bRedo').onclick=()=>hist(redo,undo);
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,ty=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable;if(document.querySelector('dialog[open]'))return;
-  if(c&&k==='o'){e.preventDefault();pick(false)}else if(c&&k==='s'){e.preventDefault();if(S.pages.length)save({as:e.shiftKey})}else if(c&&k==='p'){e.preventDefault();if(S.pages.length)print()}else if(c&&k==='f'){e.preventDefault();$('q').focus();$('q').select()}
+  if(c&&k==='o'){e.preventDefault();pick(false)}else if(c&&k==='s'){e.preventDefault();if(S.pages.length)save({as:e.shiftKey})}else if(c&&k==='p'){e.preventDefault();if(S.pages.length)doPrint()}else if(c&&k==='f'){e.preventDefault();$('q').focus();$('q').select()}
   else if(c&&(k==='+'||k==='=')){e.preventDefault();setZoom(zoom*1.2)}else if(c&&k==='-'){e.preventDefault();setZoom(zoom/1.2)}else if(c&&k==='0'){e.preventDefault();fit=true;size()}
   else if(e.key==='Escape'){if(edFocus)blurText();else if(S.pages.length)setTool('sel')}
   else if(!ty){if(c&&k==='z'){e.preventDefault();e.shiftKey?hist(redo,undo):hist(undo,redo)}else if(c&&k==='y'){e.preventDefault();hist(redo,undo)}else if((k==='delete'||k==='backspace')&&sel){e.preventDefault();delSel()}
@@ -296,6 +298,5 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKe
 addEventListener('beforeunload',e=>{if(dirty&&S.pages.length){e.preventDefault();e.returnValue=''}});
 D?.onFiles(f=>openFiles(f,false));boot.then(()=>D?.ready(),e=>{console.error(e);toast('No se pudo iniciar. Usa una versión actual de Chrome o Edge.',0)});
 if('launchQueue'in window)launchQueue.setConsumer(async p=>{if(p.files?.length)openFiles(await read(await Promise.all(p.files.map(h=>h.getFile()))),false)});
-if(D?.win){$('hDef').hidden=false;$('hDef').onclick=()=>D.defaultApp()}
 ui();
 })();
