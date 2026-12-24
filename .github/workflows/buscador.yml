@@ -12,8 +12,9 @@ jobs:
         run: |
           # Impresora de mentira en este mismo equipo
           Set-Content f.cjs "require('net').createServer(()=>{}).listen(9100);require('http').createServer((q,r)=>r.end('<title>Web Impresora</title>')).listen(80);const u=require('dgram').createSocket('udp4');u.on('message',(m,r)=>{const t=Buffer.from('MODELO PRUEBA 123'),v=Buffer.concat([Buffer.from([0x30,12+t.length,6,8,43,6,1,2,1,1,1,0,4,t.length]),t]);u.send(Buffer.concat([Buffer.from([0x30,0x40,2,1,0,4,6]),Buffer.from('public'),v]),r.port,r.address)});u.bind(161)"
+          Stop-Service W3SVC, WAS -Force -ErrorAction SilentlyContinue
           Set-NetFirewallProfile -All -Enabled False
-          Start-Process node f.cjs -WindowStyle Hidden; Start-Sleep 3
+          Start-Process node f.cjs -RedirectStandardError err.txt -NoNewWindow; Start-Sleep 3; Get-Content err.txt; Get-NetTCPConnection -State Listen -LocalPort 9100, 80 | Format-Table LocalAddress, LocalPort
           New-Item -ItemType Directory 'Año nuevo & O''Brien' | Out-Null; Copy-Item tools/buscar-impresora.cmd 'Año nuevo & O''Brien/buscar (1).cmd'
           $env:SIN_PAUSA = 1; $t = Get-Date
           & "$PWD/Año nuevo & O'Brien/buscar (1).cmd"
