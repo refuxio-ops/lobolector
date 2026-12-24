@@ -36,7 +36,7 @@ foreach ($c in (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -a
   foreach ($g in ($ok | Group-Object ip)) {
     $n++; $a = $g.Name; $mod = ''; $web = ''
     try { $u = New-Object Net.Sockets.UdpClient; $u.Client.ReceiveTimeout = 2000; [void]$u.Send($snmp, $snmp.Length, $a, 161); $e = New-Object Net.IPEndPoint ([Net.IPAddress]::Any), 0; $x = $u.Receive([ref]$e); $q = [Text.Encoding]::ASCII.GetString($x); $j = $q.LastIndexOf([char]0x01 + [string][char]0x01 + [char]0x01 + [char]0x00); if ($j -ge 0) { $mod = ($q.Substring($j + 4) -replace '[^\x20-\x7E]', ' ').Trim() } } catch {} finally { $u.Close() }
-    foreach ($pr in 'http', 'https') { if (!$web) { try { [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }; $h = (Invoke-WebRequest "${pr}://$a/" -UseBasicParsing -TimeoutSec 5).Content; if ($h -match '(?is)<title[^>]*>(.*?)</title>') { $web = $matches[1].Trim() } } catch {} } }
+    foreach ($pr in 'http', 'https') { if (!$web) { try { [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }; $h = (Invoke-WebRequest "${pr}://$a/" -UseBasicParsing -TimeoutSec 5).Content; if ($h -is [byte[]]) { $h = [Text.Encoding]::UTF8.GetString($h) }; if ($h -match '(?is)<title[^>]*>(.*?)</title>') { $web = $matches[1].Trim() } } catch {} } }
     $dns = ''; try { $dns = [Net.Dns]::GetHostEntry($a).HostName } catch {}
     $mac = (Get-NetNeighbor -IPAddress $a | Select-Object -First 1).LinkLayerAddress
     W "- $a | puertos: $(($g.Group.port | Sort-Object) -join ', ') | modelo: $mod | pagina: $web | nombre: $dns | MAC: $mac"
